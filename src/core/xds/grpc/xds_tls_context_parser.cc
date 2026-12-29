@@ -108,6 +108,16 @@ CertificateValidationContextParse(
     certificate_validation_context.match_subject_alt_names.push_back(
         std::move(string_matcher));
   }
+  // Envoy has deprecated match_subject_alt_names in favor of this field.
+  // If the control plane sets both, we use the deprecated one.
+  size_t typed_len = 0;
+  envoy_extensions_transport_sockets_tls_v3_CertificateValidationContext_match_typed_subject_alt_names(
+      certificate_validation_context_proto, &typed_len);
+  if (typed_len != 0 && len == 0) {
+    ValidationErrors::ScopedField field(errors,
+                                        ".match_typed_subject_alt_names");
+    errors->AddError("feature unsupported without match_subject_alt_names");
+  }
   auto* ca_certificate_provider_instance =
       envoy_extensions_transport_sockets_tls_v3_CertificateValidationContext_ca_certificate_provider_instance(
           certificate_validation_context_proto);

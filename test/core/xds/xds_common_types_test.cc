@@ -904,6 +904,47 @@ TEST_F(CommonTlsConfigTest, ValidationContextUnsupportedFields) {
       << common_tls_context.status();
 }
 
+TEST_F(CommonTlsConfigTest, MatchTypedSubjectAltNames) {
+  // Construct proto.
+  CommonTlsContextProto common_tls_context_proto;
+  auto* validation_context =
+      common_tls_context_proto.mutable_validation_context();
+  validation_context->add_match_typed_subject_alt_names()
+      ->mutable_matcher()
+      ->set_exact("foo");
+  // Convert to upb.
+  const auto* upb_proto = ConvertToUpb(common_tls_context_proto);
+  ASSERT_NE(upb_proto, nullptr);
+  // Run test.
+  auto common_tls_context = Parse(upb_proto);
+  ASSERT_FALSE(common_tls_context.ok());
+  EXPECT_EQ(common_tls_context.status().message(),
+            "validation failed: ["
+            "field:validation_context.match_typed_subject_alt_names "
+            "error:feature unsupported without match_subject_alt_names]")
+      << common_tls_context.status();
+}
+
+TEST_F(CommonTlsConfigTest, MatchTypedSubjectAltNamesWithMatchSubjectAltNames) {
+  // Construct proto.
+  CommonTlsContextProto common_tls_context_proto;
+  auto* validation_context =
+      common_tls_context_proto.mutable_validation_context();
+  validation_context->add_match_subject_alt_names()->set_exact("foo");
+  validation_context->add_match_typed_subject_alt_names()
+      ->mutable_matcher()
+      ->set_exact("foo");
+  // Convert to upb.
+  const auto* upb_proto = ConvertToUpb(common_tls_context_proto);
+  ASSERT_NE(upb_proto, nullptr);
+  // Run test.
+  auto common_tls_context = Parse(upb_proto);
+  ASSERT_TRUE(common_tls_context.ok()) << common_tls_context.status();
+  EXPECT_EQ(common_tls_context->certificate_validation_context
+                .match_subject_alt_names.size(),
+            1);
+}
+
 //
 // ExtractXdsExtension() tests
 //
