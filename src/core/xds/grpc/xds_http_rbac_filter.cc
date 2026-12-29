@@ -328,6 +328,12 @@ Rbac ParseXdsRbac(const XdsResourceType::DecodeContext& context,
                   ValidationErrors* errors) {
   const auto* rules = envoy_extensions_filters_http_rbac_v3_RBAC_rules(rbac);
   if (rules == nullptr) {
+    // The matcher field is another way to specify the policy to enforce.
+    // If only that field is set, ignoring it would let all RPCs through.
+    if (envoy_extensions_filters_http_rbac_v3_RBAC_has_matcher(rbac)) {
+      ValidationErrors::ScopedField field(errors, ".matcher");
+      errors->AddError("field not supported without rules");
+    }
     // No enforcing to be applied. An empty deny policy with an empty map
     // is equivalent to no enforcing.
     return Rbac("", Rbac::Action::kDeny, {});

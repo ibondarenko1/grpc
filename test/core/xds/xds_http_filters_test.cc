@@ -650,6 +650,34 @@ TEST_P(XdsRbacFilterConfigTest, ParseEmptyConfig) {
             "audit_loggers={}}");
 }
 
+TEST_P(XdsRbacFilterConfigTest, MatcherWithoutRules) {
+  RBAC rbac;
+  rbac.mutable_matcher();
+  auto config = ParseConfig(rbac);
+  absl::Status status = errors_.status(absl::StatusCode::kInvalidArgument,
+                                       "errors validating filter config");
+  EXPECT_EQ(status.code(), absl::StatusCode::kInvalidArgument);
+  EXPECT_EQ(
+      status.message(),
+      absl::StrCat("errors validating filter config: [field:", FieldPrefix(),
+                   ".matcher error:field not supported without rules]"))
+      << status;
+}
+
+TEST_P(XdsRbacFilterConfigTest, MatcherWithRules) {
+  RBAC rbac;
+  rbac.mutable_matcher();
+  auto* rules = rbac.mutable_rules();
+  rules->set_action(rules->ALLOW);
+  auto config = ParseConfig(rbac);
+  ASSERT_TRUE(errors_.ok()) << errors_.status(
+      absl::StatusCode::kInvalidArgument, "unexpected errors");
+  ASSERT_NE(config, nullptr);
+  EXPECT_EQ(config->ToString(),
+            "Rbac{name=, action=Allow, audit_condition=None, policies={}, "
+            "audit_loggers={}}");
+}
+
 TEST_P(XdsRbacFilterConfigTest, ParseAllPermissionTypes) {
   RBAC rbac;
   auto* rules = rbac.mutable_rules();
